@@ -1,7 +1,7 @@
 import { Mail, MapPin, Paperclip, Send } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import Section from './ui/Section';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings } from '../context/useSettings';
 
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
 
@@ -36,6 +36,7 @@ const Contact = () => {
       requestBody.delete('file');
       if (attachment instanceof File && attachment.size > 0) {
         if (attachment.size > 5 * 1024 * 1024) throw new Error('Attachment must be 5MB or smaller.');
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(attachment.type)) throw new Error('Attachment must be a JPEG, PNG or WebP image.');
         const uploadBody = new FormData();
         uploadBody.append('file', attachment);
         const uploadResponse = await fetch('/api/contact/attachments', { method: 'POST', body: uploadBody });
@@ -164,10 +165,10 @@ const Contact = () => {
               type="file"
               id="file"
               name="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp"
               className="w-full rounded-md border border-dashed border-white/15 bg-dark-bg-alt px-4 py-3 text-sm text-text-muted file:mr-4 file:rounded-md file:border-0 file:bg-accent-primary file:px-3 file:py-2 file:text-sm file:font-semibold file:text-dark-bg focus:outline-none focus:ring-2 focus:ring-accent-primary/30"
             />
-            <p className="mt-2 text-xs text-text-muted">PDF, JPEG, PNG or WebP, up to 5MB. Attachments are stored on Cloudinary and shared as a link; avoid confidential files.</p>
+            <p className="mt-2 text-xs text-text-muted">JPEG, PNG or WebP image, up to 5MB. Images are stored on Cloudinary and shared as a link; avoid confidential files.</p>
           </div>
 
           <div className="mt-5">

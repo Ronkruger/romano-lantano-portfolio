@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import express from 'express';
+import helmet from 'helmet';
 import path from 'node:path';
 import { env } from './config/env.js';
 import { prisma } from './db.js';
@@ -14,6 +15,31 @@ import { uploadsRouter, attachmentsRouter } from './routes/uploads.js';
 export const createApp = () => {
   const app = express();
 
+  // Railway (and most hosts) put a proxy in front of the app. Without this, req.ip is the
+  // proxy's address and every visitor shares one rate-limit bucket.
+  app.set('trust proxy', env.trustProxy);
+  app.disable('x-powered-by');
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          connectSrc: ["'self'", 'https://api.github.com', 'https://getform.io'],
+          formAction: ["'self'", 'https://getform.io'],
+          workerSrc: ["'self'", 'blob:'],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
   app.use(compression());
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
@@ -78,9 +104,9 @@ export const createApp = () => {
 
   const rootDir = process.cwd();
   const distDir = path.join(rootDir, 'dist');
-  const imagesDir = path.join(rootDir, 'images');
 
-  app.use('/images', express.static(imagesDir, { maxAge: '30d' }));
+  // Vite copies public/ (images, resume) into dist/, so one static root serves everything.
+  app.use('/images', express.static(path.join(distDir, 'images'), { maxAge: '30d' }));
   app.use(express.static(distDir, { maxAge: '1h' }));
 
   app.get(/.*/, (_request, response) => {

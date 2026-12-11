@@ -1,7 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import Section from './ui/Section';
 import { heroStats } from '../data/portfolio';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings } from '../context/useSettings';
 
 const About = () => {
   const { profile } = useSettings();

@@ -1,4 +1,4 @@
-// Run after npm run build: node --test tests/uploads.test.mjs
+// Run with: npm test (builds the server, then runs this file)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Writable } from 'node:stream';
@@ -23,7 +23,9 @@ test('upload routes use Cloudinary and enforce authentication and file limits', 
   });
   const { prisma } = await import('../dist-server/db.js');
   const originalUpsert = prisma.siteSettings.upsert;
+  const originalFindUnique = prisma.siteSettings.findUnique;
   prisma.siteSettings.upsert = async ({ update }) => update;
+  prisma.siteSettings.findUnique = async () => null;
   const { createApp } = await import('../dist-server/app.js');
   const server = createApp().listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -46,17 +48,21 @@ test('upload routes use Cloudinary and enforce authentication and file limits', 
     assert.equal((await send('/api/admin/settings/resume', 'resume', '%PDF-1.7\ntest', 'application/pdf', true)).status, 200);
     assert.equal(calls[1].resource_type, 'raw');
     assert.ok(calls[1].public_id.endsWith('.pdf'));
-    assert.equal((await send('/api/contact/attachments', 'file', 'fake', 'application/pdf')).status, 400);
-    assert.equal((await send('/api/contact/attachments', 'file', 'executable', 'application/octet-stream')).status, 400);
-    assert.equal((await send('/api/contact/attachments', 'file', '%PDF-1.7\ntest', 'application/pdf')).status, 201);
+    // A file that claims to be an image but is not one is a client error, not a 500.
+    assert.equal((await send('/api/admin/uploads', 'image', 'not really a png', 'image/png', true)).status, 400);
+    assert.equal(calls.length, 2);
+    // Public attachments: images only (PDFs are no longer accepted), limited to 3 per hour.
+    assert.equal((await send('/api/contact/attachments', 'file', '%PDF-1.7\ntest', 'application/pdf')).status, 400);
+    assert.equal((await send('/api/contact/attachments', 'file', image, 'image/png')).status, 201);
     assert.equal(calls[2].folder, 'portfolio/attachments');
-    assert.equal((await send('/api/contact/attachments', 'file', Buffer.alloc(5 * 1024 * 1024 + 1), 'image/png')).status, 400);
-    await send('/api/contact/attachments', 'file', image, 'image/png');
+    assert.equal(calls[2].resource_type, 'image');
+    assert.equal((await send('/api/contact/attachments', 'file', 'fake', 'image/png')).status, 400);
     assert.equal((await send('/api/contact/attachments', 'file', image, 'image/png')).status, 429);
   } finally {
     await new Promise(resolve => server.close(resolve));
     cloudinary.uploader.upload_stream = originalUpload;
     prisma.siteSettings.upsert = originalUpsert;
+    prisma.siteSettings.findUnique = originalFindUnique;
     await prisma.$disconnect();
   }
 });

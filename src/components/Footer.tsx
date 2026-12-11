@@ -1,4 +1,4 @@
-import { useSettings } from '../context/SettingsContext';
+import { useSettings } from '../context/useSettings';
 
 const Footer = () => {
   const { socialLinks } = useSettings();

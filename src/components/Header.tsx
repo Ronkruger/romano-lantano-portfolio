@@ -2,7 +2,7 @@ import { FileText, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { navItems } from '../data/portfolio';
-import { useSettings } from '../context/SettingsContext';
+import { useSettings } from '../context/useSettings';
 
 const Header = () => {
   const { profile } = useSettings();

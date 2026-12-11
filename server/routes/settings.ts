@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireAdmin } from '../middleware/auth.js';
-import { uploadToCloudinary } from '../utils/cloudinary.js';
+import { deleteFromCloudinary, uploadToCloudinary } from '../utils/cloudinary.js';
+import { optionalHttpUrl } from '../validators/urls.js';
 
 const settingsUpdateSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -10,9 +11,9 @@ const settingsUpdateSchema = z.object({
   location: z.string().trim().min(1).max(100),
   email: z.string().trim().email(),
   intro: z.string().trim().max(500).optional().default(''),
-  githubUrl: z.string().url().optional().default(''),
-  linkedinUrl: z.string().url().optional().default(''),
-  facebookUrl: z.string().url().optional().default(''),
+  githubUrl: optionalHttpUrl.default(''),
+  linkedinUrl: optionalHttpUrl.default(''),
+  facebookUrl: optionalHttpUrl.default(''),
 });
 
 export const settingsRouter = Router();
@@ -96,6 +97,7 @@ adminSettingsRouter.post('/resume', async (request, response, next) => {
           response.status(400).json({ message: 'Choose a valid PDF file.' });
           return;
         }
+        const previous = await prisma.siteSettings.findUnique({ where: { id: 'singleton' }, select: { resumePublicId: true } });
         const result = await uploadToCloudinary(request.file.buffer, env.cloudinaryResumeFolder, 'raw', '.pdf');
         const resumeUrl = result.secure_url;
 
@@ -105,6 +107,10 @@ adminSettingsRouter.post('/resume', async (request, response, next) => {
           update: { resumeUrl, resumePublicId: result.public_id },
           create: { id: 'singleton', resumeUrl, resumePublicId: result.public_id },
         });
+
+        if (previous?.resumePublicId && previous.resumePublicId !== result.public_id) {
+          await deleteFromCloudinary(previous.resumePublicId, 'raw');
+        }
 
         response.json({ settings, resumeUrl });
       } catch (error) {

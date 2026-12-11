@@ -1,33 +1,32 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedAdminRoute from './components/admin/ProtectedAdminRoute';
 import AppShell from './components/AppShell';
 import ErrorBoundary from './components/ErrorBoundary';
-import LoadingScreen from './components/LoadingScreen';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import ProjectCaseStudyPage from './pages/ProjectCaseStudyPage';
 import { SettingsProvider } from './context/SettingsContext';
+import { useMediaQuery } from './hooks/useMediaQuery';
 
 const ThreeBackground = lazy(() => import('./components/ThreeBackground'));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const AdminProjectsPage = lazy(() => import('./pages/AdminProjectsPage'));
 
 function App() {
-  const [loading, setLoading] = useState(true);
-
-  if (loading) {
-    return <LoadingScreen onLoadingComplete={() => setLoading(false)} />;
-  }
+  // The WebGL background is ~800 kB; only load it on larger screens for visitors who allow motion.
+  const showThreeBackground = useMediaQuery('(min-width: 768px) and (prefers-reduced-motion: no-preference)');
 
   return (
     <ErrorBoundary>
       <SettingsProvider>
         <Toaster position="top-center" />
-        <Suspense fallback={null}>
-          <ThreeBackground />
-        </Suspense>
+        {showThreeBackground && (
+          <Suspense fallback={null}>
+            <ThreeBackground />
+          </Suspense>
+        )}
 
         <Routes>
           <Route path="admin/login" element={<Suspense fallback={null}><AdminLoginPage /></Suspense>} />

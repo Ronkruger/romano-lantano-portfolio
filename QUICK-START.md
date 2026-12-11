@@ -21,11 +21,6 @@ npm run preview
 
 ## 📂 File Structure
 
-### Original Files (Keep for reference)
-- `index-old.html` - Original HTML file (rename current index.html to this)
-- `style.css` - Original CSS file  
-- `script.js` - Original JavaScript file
-
 ### New Vite Structure
 - `index.html` - Vite HTML entry point (currently index-new.html)
 - `src/` - All source code
@@ -72,8 +67,8 @@ server: {
 ```
 
 ### Images not showing
-- Make sure images are in root folder or `public/`
-- Use relative paths: `./images/image.png`
+- Static images live in `public/images/` and the fallback resume in `public/resume/`
+- Reference them with absolute paths: `/images/dg.webp`
 
 ## 📦 Deployment
 

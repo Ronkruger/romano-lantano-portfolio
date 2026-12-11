@@ -3,6 +3,8 @@ import 'dotenv/config';
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT ?? 5000),
+  // Number of proxy hops in front of the app (1 for Railway/Render/Heroku). Set to 0 when running without a proxy.
+  trustProxy: Number(process.env.TRUST_PROXY ?? 1),
   jwtSecret: process.env.JWT_SECRET ?? '',
   adminUsername: process.env.ADMIN_USERNAME ?? 'admin',
   adminPasswordHash: process.env.ADMIN_PASSWORD_HASH ?? '',

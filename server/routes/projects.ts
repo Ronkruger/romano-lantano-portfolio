@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { prisma } from '../db.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { toPublicProject } from '../services/projectMapper.js';
+import { deleteFromCloudinary } from '../utils/cloudinary.js';
 import { projectInputSchema } from '../validators/project.js';
 
 const projectOrder = [{ sortOrder: 'asc' }, { createdAt: 'asc' }] satisfies Prisma.ProjectOrderByWithRelationInput[];
@@ -36,7 +37,7 @@ projectsRouter.get('/:slug', async (request, response, next) => {
       where: { featured: true },
       orderBy: projectOrder,
     });
-    const currentIndex = projectList.findIndex((item) => item.slug === project.slug);
+    const currentIndex = projectList.findIndex((item: { slug: string }) => item.slug === project.slug);
 
     response.json({
       project: toPublicProject(project),
@@ -72,7 +73,11 @@ adminProjectsRouter.post('/', async (request, response, next) => {
 adminProjectsRouter.put('/:id', async (request, response, next) => {
   try {
     const input = projectInputSchema.parse(request.body);
+    const existing = await prisma.project.findUnique({ where: { id: request.params.id }, select: { imagePublicId: true } });
     const project = await prisma.project.update({ where: { id: request.params.id }, data: input });
+    if (existing?.imagePublicId && existing.imagePublicId !== project.imagePublicId) {
+      await deleteFromCloudinary(existing.imagePublicId, 'image');
+    }
     response.json({ project: toPublicProject(project) });
   } catch (error) {
     next(error);
@@ -81,7 +86,8 @@ adminProjectsRouter.put('/:id', async (request, response, next) => {
 
 adminProjectsRouter.delete('/:id', async (request, response, next) => {
   try {
-    await prisma.project.delete({ where: { id: request.params.id } });
+    const project = await prisma.project.delete({ where: { id: request.params.id } });
+    await deleteFromCloudinary(project.imagePublicId, 'image');
     response.status(204).send();
   } catch (error) {
     next(error);

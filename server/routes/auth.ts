@@ -2,9 +2,10 @@ import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { env, requireServerSecret } from '../config/env.js';
-import { authCookieName, requireAdmin } from '../middleware/auth.js';
+import { authCookieName, jwtAlgorithm, requireAdmin, revokeToken, verifyAdminToken } from '../middleware/auth.js';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1),
@@ -35,7 +36,11 @@ authRouter.post('/login', loginRateLimit, async (request, response, next) => {
       return;
     }
 
-    const token = jwt.sign({ sub: 'admin', username: credentials.username }, jwtSecret, { expiresIn: '8h' });
+    const token = jwt.sign({ sub: 'admin', username: credentials.username }, jwtSecret, {
+      expiresIn: '8h',
+      algorithm: jwtAlgorithm,
+      jwtid: randomUUID(),
+    });
 
     response.cookie(authCookieName, token, {
       httpOnly: true,
@@ -51,8 +56,17 @@ authRouter.post('/login', loginRateLimit, async (request, response, next) => {
   }
 });
 
-authRouter.post('/logout', (_request, response) => {
-  response.clearCookie(authCookieName, { path: '/' });
+authRouter.post('/logout', (request, response) => {
+  const token = request.cookies?.[authCookieName];
+  if (token) {
+    try {
+      revokeToken(verifyAdminToken(token));
+    } catch {
+      // Already invalid or expired; nothing to revoke.
+    }
+  }
+
+  response.clearCookie(authCookieName, { httpOnly: true, sameSite: 'lax', secure: env.cookieSecure, path: '/' });
   response.status(204).send();
 });
 

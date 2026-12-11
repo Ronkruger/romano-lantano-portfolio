@@ -16,13 +16,14 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import profileImage from '../../images/profile.png';
-import discoverGroupImage from '../../images/dg.png';
-import colorPickerImage from '../../images/background-color-picker.png';
-import tipCalculatorImage from '../../images/tip_calculator.png';
-import youtubeMp3Image from '../../images/yt2mp3.png';
-import hotelImage from '../../images/hotel.png';
-import proshopImage from '../../images/proshop.png';
+// Served from public/images (copied to dist/images at build time).
+const profileImage = '/images/profile.webp';
+const discoverGroupImage = '/images/dg.webp';
+const colorPickerImage = '/images/background-color-picker.webp';
+const tipCalculatorImage = '/images/tip_calculator.webp';
+const youtubeMp3Image = '/images/yt2mp3.webp';
+const hotelImage = '/images/hotel.webp';
+const proshopImage = '/images/proshop.webp';
 
 export interface NavItem {
   label: string;

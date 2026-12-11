@@ -1,16 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Code2, Mail, Users, Globe2 } from 'lucide-react';
 import { profile as fallbackProfile, type SocialLink } from '../data/portfolio';
-
-export interface Profile {
-  name: string;
-  title: string;
-  location: string;
-  email: string;
-  resumeUrl: string;
-  image: string;
-  intro: string;
-}
+import { SettingsContext, type Profile } from './settingsContextValue';
 
 interface SiteSettings {
   name: string;
@@ -24,15 +15,6 @@ interface SiteSettings {
   linkedinUrl: string;
   facebookUrl: string;
 }
-
-interface SettingsContextType {
-  profile: Profile;
-  socialLinks: SocialLink[];
-  loading: boolean;
-  error: Error | null;
-}
-
-const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [profile, setProfile] = useState<Profile>(fallbackProfile);
@@ -136,12 +118,4 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       {children}
     </SettingsContext.Provider>
   );
-};
-
-export const useSettings = () => {
-  const context = useContext(SettingsContext);
-  if (context === undefined) {
-    throw new Error('useSettings must be used within a SettingsProvider');
-  }
-  return context;
 };
